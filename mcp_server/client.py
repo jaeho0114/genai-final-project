@@ -1,6 +1,6 @@
-"""MCP 클라이언트 — 에이전트가 MCP 서버(mcp_server.py)에 접속해 도구를 쓰는 창구.
+"""🔌 MCP 클라이언트 — 에이전트가 MCP 서버(server.py)에 접속해 도구를 쓰는 창구.
 
-    에이전트(graph.py) ──list_tools / call_tool──▶ 이 클라이언트 ──stdio(JSON-RPC)──▶ mcp_server.py ──▶ tools.py
+    에이전트 ──list_tools / call_tool──▶ 이 클라이언트 ──stdio(JSON-RPC)──▶ server.py ──▶ tools/alba_tools.py
 
 MCP SDK 는 비동기(async)인데 Gradio·LangGraph 코드는 동기라서, 별도 스레드에 이벤트 루프를 하나 띄워
 서버 연결(세션)을 계속 유지하고, 동기 함수 list_tools()/call_tool() 이 그 루프에 일을 맡기고 결과를 기다린다.
@@ -15,13 +15,14 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-SERVER = Path(__file__).parent / "mcp_server.py"
+SERVER = Path(__file__).parent / "server.py"
+ROOT = Path(__file__).resolve().parent.parent
 
 
 class MCPToolClient:
     def __init__(self, server_path=SERVER):
         self.params = StdioServerParameters(command=sys.executable, args=[str(server_path)],
-                                            cwd=str(Path(server_path).parent))
+                                            cwd=str(ROOT))
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self.loop.run_forever, daemon=True, name="mcp-client").start()
         self.session = None
@@ -82,7 +83,7 @@ def get_client():
         return _client
 
 
-if __name__ == "__main__":                                   # python mcp_client.py 로 서버 연결 확인
+if __name__ == "__main__":                                   # python -m mcp_server.client 로 서버 연결 확인
     c = get_client()
     print("MCP 서버 도구:", list(c.list_tools()))
     print(c.call_tool("calc_alba_pay", {"hourly_wage": 10320, "hours_per_week": 20}))

@@ -13,10 +13,9 @@ import threading
 import gradio as gr
 import requests
 
-import config
-import ui_theme
-from agent import Conversation          # 단일 에이전트 (python app.py --single)
-from graph import GraphConversation     # LangGraph 멀티 에이전트 (기본)
+from core import config
+from langgraph_agents.conversation import GraphConversation     # 🔀 LangGraph 멀티 에이전트
+from ui import theme as ui_theme                                # 화면 디자인
 
 
 EXAMPLES = [
@@ -68,7 +67,7 @@ def ui_send(message, chat_history, conv):
     shown = []
     while worker.is_alive():
         worker.join(0.5)
-        steps = conv.progress() if hasattr(conv, "progress") else []
+        steps = conv.progress()
         if steps != shown:
             shown = steps
             text = "📊 **월간 리포트 작성 중…**\n\n" + "\n".join(f"- {s}" for s in steps)
@@ -91,7 +90,7 @@ def ui_clear(conv):
 with gr.Blocks(title="ALBA·MONEY — 알바머니 도우미") as demo:     # 디자인은 ui_theme.py (launch 에서 적용)
     gr.HTML(ui_theme.HEADER_HTML)
     status = gr.HTML(server_status())
-    conv_state = gr.State(Conversation() if "--single" in sys.argv else GraphConversation())   # 세션마다 복사본
+    conv_state = gr.State(GraphConversation())                  # 접속한 사람마다 복사본
     with gr.Row(equal_height=False):
         with gr.Column(scale=3, elem_classes="hud-panel"):
             gr.HTML('<div class="hud-panel-title">◆ COMM CHANNEL · 상담</div>')
@@ -128,9 +127,9 @@ if __name__ == "__main__":
         MCP 서버 켜기 + 문서 임베딩, CrewAI 불러오기(수십 초)."""
         try:
             if config.TOOL_BACKEND == "mcp":
-                from mcp_client import get_client
+                from mcp_server.client import get_client
                 get_client().call_tool("search_guide", {"query": "주휴수당"})
-            import crew_report  # noqa: F401
+            import crewai_report.crew  # noqa: F401
             print("[준비] MCP 서버·CrewAI 미리 불러오기 완료")
         except Exception as e:
             print(f"[준비] 미리 불러오기 실패(첫 사용 때 다시 시도): {e.__class__.__name__}")

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import tools
-from mcp_client import MCPToolClient
+from mcp_server.client import MCPToolClient
 
 client = MCPToolClient()
 

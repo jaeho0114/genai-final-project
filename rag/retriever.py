@@ -1,4 +1,4 @@
-"""RAG — 팀이 모은 안내 문서를 검색해 답변의 근거로 쓴다.
+"""📚 RAG — 팀이 모은 안내 문서(rag/docs/*.md)를 검색해 답변의 근거로 쓴다.
 
 흐름: ① 문서 읽기 → ② '## 소제목' 단위로 자르기(청크) → ③ 청크마다 임베딩 벡터 만들기
       → ④ 질문도 벡터로 바꿔 코사인 유사도가 높은 청크 top_k 개 돌려주기
@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 import requests
 
-import config
+from core import config
 
-DOCS_DIR = Path(__file__).parent / "data" / "docs"
+DOCS_DIR = Path(__file__).parent / "docs"
 
 
 # ① + ② 문서를 읽어 청크로 자르기 ────────────────────────────────
@@ -72,7 +72,7 @@ class Retriever:
         return [(float(scores[i]), self.chunks[i]) for i in order if scores[i] >= min_score]
 
 
-if __name__ == "__main__":                          # python rag.py 로 단독 확인
+if __name__ == "__main__":                          # python -m rag.retriever 로 단독 확인
     r = Retriever()
     for q in ["주휴수당 받으려면 몇 시간 일해야 해?", "적금 이자가 왜 적어?", "오늘 날씨 어때?"]:
         print("\nQ:", q)

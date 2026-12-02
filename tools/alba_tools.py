@@ -1,4 +1,4 @@
-"""에이전트 도구 4개 — 3장 2부 실습과 같은 구조 (@tool + docstring + 본문 + 반환 문장).
+"""🔧 에이전트 도구 5개 — 3장 2부 실습과 같은 구조 (@tool + docstring + 본문 + 반환 문장).
 
 모델이 보는 건 이름·docstring·인자뿐이다. 그래서 docstring 에 입력 형식, 예시 값, 생략 시 동작을 적고
 오류는 예외 대신 "다음에 할 일" 문장으로 돌려준다.
@@ -7,6 +7,7 @@
   calc_alba_pay             계산: 주급·월급 (기본급 + 주휴수당 - 3.3% 공제), 최저임금 미달 경고
   calc_savings              계산: 적금 만기 금액 (단리, 이자소득세 15.4%)
   compare_savings_products  조회+계산: 조건에 맞는 가상 적금 상품을 골라 만기 금액 비교
+  plan_budget               계산: 50/30/20 예산 나누기
 """
 import json
 from pathlib import Path
@@ -14,10 +15,10 @@ from typing import Optional
 
 from langchain_core.tools import tool
 
-import config
+from core import config
 from rag import Retriever
 
-PRODUCTS = json.loads((Path(__file__).parent / "data" / "products.json").read_text(encoding="utf-8"))
+PRODUCTS = json.loads((Path(__file__).parent / "products.json").read_text(encoding="utf-8"))
 retriever = None                                   # 첫 검색 때 한 번만 만든다 (임베딩 계산이 느리므로)
 
 
@@ -191,59 +192,3 @@ def plan_budget(monthly_income: int, fixed_costs: Optional[int] = None) -> str:
 
 
 ALL_TOOLS = [search_guide, calc_alba_pay, calc_savings, compare_savings_products, plan_budget]
-
-
-# ── 값 지어내기 방지 가드 ─────────────────────────────────────────
-# 실제 테스트에서 발견: "한 달 알바비 얼마야?"(시급 없음)에 모델이 docstring 예시값(10320원, 20시간)을 넣어 계산했다.
-# → 프롬프트로 부탁하지 않고, 금액이 사용자가 실제로 말한 숫자인지 코드로 확인한다.
-import re as _re
-
-_AMOUNT_RE = _re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(만|천)?")
-
-
-def amounts_in(text):
-    """'10만원', '10,320원', '5천원' 같은 표현을 숫자 집합으로. {100000, 10320, 5000, ...}"""
-    out = set()
-    for num, unit in _AMOUNT_RE.findall(text or ""):
-        v = float(num.replace(",", ""))
-        out.add(int(v * {"만": 10000, "천": 1000}.get(unit, 1)))
-    return out
-
-
-_MONEY_RE = _re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(만|천)?\s*원")
-
-
-def money_in(text):
-    """'1,224,745원', '20만원' 처럼 '원'이 붙은 금액만 숫자 리스트로."""
-    return [int(float(n.replace(",", "")) * {"만": 10000, "천": 1000}.get(u, 1)) for n, u in _MONEY_RE.findall(text or "")]
-
-
-def unknown_money(answer, known_text):
-    """답변의 금액 중 근거(사용자 말·도구 결과)에 없는 것. 반올림('약 122만원')을 감안해 1% 차이까지는 같은 값으로 본다."""
-    known = set(money_in(known_text)) | amounts_in(known_text) | {config.MIN_WAGE}
-    return [v for v in money_in(answer)
-            if v >= 1000 and not any(abs(v - k) <= max(k * 0.01, 1) for k in known)]
-
-
-# 도구 이름 → 사용자가 반드시 말했어야 하는 금액 인자
-MUST_BE_SAID = {"calc_alba_pay": ["hourly_wage"], "calc_savings": ["monthly_amount"],
-                "plan_budget": ["monthly_income"]}
-
-
-def check_user_values(name, args, user_text, tool_text=""):
-    """금액 인자가 사용자 말(또는 앞선 도구 결과)에 있는 숫자인지 확인. 문제가 있으면 모델에게 돌려줄 문장."""
-    said = amounts_in(user_text) | amounts_in(tool_text)
-    # 실제 테스트에서 발견: "시급 11000원에 주 18시간" 에 모델이 말하지도 않은 3.3% 공제(tax_33=true)를 넣었다
-    if name == "calc_alba_pay" and (args or {}).get("tax_33") and not _re.search(r"3\.3|떼|공제|프리랜서|사업소득", user_text):
-        return ("[실행 안 함] 사용자가 3.3% 공제를 말하지 않았습니다. tax_33 를 빼고(false) 다시 호출하세요. "
-                "공제 여부가 궁금하면 답에서 따로 안내하세요.")
-    for key in MUST_BE_SAID.get(name, []):
-        v = (args or {}).get(key)
-        if v is None:
-            continue
-        if key == "hourly_wage" and "최저" in user_text and int(v) == config.MIN_WAGE:
-            continue                                          # "최저시급으로" 라고 말한 경우
-        if int(v) not in said:
-            return (f"[실행 안 함] {key}={v} 는 사용자가 말한 값이 아닙니다. 값을 지어내지 말고 "
-                    f"사용자에게 직접 물어보세요.")
-    return None

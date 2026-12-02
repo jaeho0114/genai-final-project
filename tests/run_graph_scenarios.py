@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import config
-from graph import GraphConversation
+from core import config
+from langgraph_agents.conversation import GraphConversation
 
 # (질문, 기대 라우트, 기대 도구 또는 None=도구 없이 답)
 SCENARIOS = [

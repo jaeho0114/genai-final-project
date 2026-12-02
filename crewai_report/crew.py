@@ -1,4 +1,4 @@
-"""CrewAI 월간 재무 리포트 — 계산은 MCP 서버가 먼저, 글은 에이전트 3명이 나눠 쓴다.
+"""👥 CrewAI 월간 재무 리포트 — 계산은 MCP 서버가 먼저, 글은 에이전트 3명이 나눠 쓴다.
 
     0단계 (코드)        : MCP 서버로 알바비 → 예산(50/30/20) → 적금 비교 → 주의점 문서 검색을 '미리' 실행
     ① 💼 재무 분석가    : 알바비·예산 결과를 해석해 '수입 · 예산 · 저축 계획'을 쓴다
@@ -10,7 +10,7 @@
   분석가가 금액을 잘못 옮겨 적는 일도 있었다. 숫자는 코드(MCP)가 정확히 계산하고,
   에이전트는 해석·작성·검토에 집중하게 바꿔 모델 호출을 3번으로 줄였다.
 
-LangGraph(graph.py)의 'report' 갈림길에서만 부른다. CrewAI 가 없거나 실패하면 안내 문장을 돌려준다.
+LangGraph(langgraph_agents/report.py)의 'report' 갈림길에서만 부른다. CrewAI 가 없거나 실패하면 안내 문장을 돌려준다.
 """
 import logging
 import os
@@ -24,8 +24,9 @@ logging.getLogger("crewai").setLevel(logging.ERROR)    # 토큰 추정 경고 �
 import warnings
 warnings.filterwarnings("ignore", message="A function callback cannot be saved")
 
-import config
-import tools as T
+from core import config
+from core.guards import money_in, unknown_money
+from tools.runner import execute_tool
 
 try:
     from crewai import LLM, Agent, Crew, Process, Task
@@ -34,37 +35,29 @@ except Exception as e:                                       # 설치 안 됨 / 
     AVAILABLE, IMPORT_ERROR = False, e
 
 
-def _execute(name, args):
-    """도구 실행 — 채팅 에이전트와 같은 MCP 서버 (TOOL_BACKEND=local 이면 직접)."""
-    if config.TOOL_BACKEND == "mcp":
-        from mcp_client import get_client
-        return get_client().call_tool(name, args)
-    return str({t.name: t for t in T.ALL_TOOLS}[name].invoke(args))
-
-
 def _money_on(text, marker):
     """text 에서 marker 가 들어간 줄의 마지막 금액. 예: '[한 달' 줄 → 실수령액"""
     lines = [ln for ln in text.splitlines() if marker in ln]
-    amounts = T.money_in(lines[-1]) if lines else []
+    amounts = money_in(lines[-1]) if lines else []
     return amounts[-1] if amounts else None
 
 
 def precompute(p):
     """0단계: 리포트에 들어갈 숫자를 MCP 도구로 미리 계산한다 (모델 호출 없음, 1~2초)."""
     months = p.get("months") or 12
-    pay = _execute("calc_alba_pay", {"hourly_wage": p["hourly_wage"], "hours_per_week": p["hours_per_week"],
+    pay = execute_tool("calc_alba_pay", {"hourly_wage": p["hourly_wage"], "hours_per_week": p["hours_per_week"],
                                      "tax_33": bool(p.get("tax_33"))})
     income = _money_on(pay, "[한 달")                         # 한 달 실수령액 (공제 없으면 세전)
     budget_args = {"monthly_income": income}
     if p.get("fixed_costs"):
         budget_args["fixed_costs"] = p["fixed_costs"]
-    budget = _execute("plan_budget", budget_args)
+    budget = execute_tool("plan_budget", budget_args)
     saving = _money_on(budget, "저축·비상금(20%)")            # 한 달 저축 가능 금액
     compare_args = {"monthly_amount": saving, "months": months}
     if p.get("age"):
         compare_args["age"] = p["age"]
-    products = _execute("compare_savings_products", compare_args)
-    docs = "\n\n".join(_execute("search_guide", {"query": q}) for q in ("비상금", "적금 중도해지"))
+    products = execute_tool("compare_savings_products", compare_args)
+    docs = "\n\n".join(execute_tool("search_guide", {"query": q}) for q in ("비상금", "적금 중도해지"))
     return {"months": months, "income": income, "saving": saving,
             "pay": pay, "budget": budget, "products": products, "docs": docs}
 
@@ -151,9 +144,9 @@ def run_report(p, on_step=None):
     if fixed != report:
         log.append(f"[가드] 만기 금액의 기간 표기를 {f['months']}개월로 바로잡음")
         report = fixed
-    # 근거 없는 금액 가드: 입력값·계산 결과·문서에 없는 금액이 든 줄은 뺀다 (graph.py 와 같은 원칙)
+    # 근거 없는 금액 가드: 입력값·계산 결과·문서에 없는 금액이 든 줄은 뺀다 (LangGraph 쪽과 같은 원칙)
     evidence = " ".join([str(v) for v in p.values() if v is not None] + [f["pay"], f["budget"], f["products"], f["docs"]])
-    bad = [ln for ln in report.splitlines() if T.unknown_money(ln, evidence)]
+    bad = [ln for ln in report.splitlines() if unknown_money(ln, evidence)]
     if bad:
         report = "\n".join(ln for ln in report.splitlines() if ln not in bad)
         report += "\n\n(근거를 확인할 수 없는 금액이 든 문장은 뺐어요.)"
@@ -161,7 +154,7 @@ def run_report(p, on_step=None):
     return report, log
 
 
-if __name__ == "__main__":                                   # python crew_report.py 로 단독 실행
+if __name__ == "__main__":                                   # python -m crewai_report.crew 로 단독 실행
     import time
     t = time.time()
     text, log = run_report({"hourly_wage": 10320, "hours_per_week": 20, "fixed_costs": 400000, "age": 23},

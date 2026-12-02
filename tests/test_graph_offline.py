@@ -7,9 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import agent
-import graph
-import tools
+import tools.alba_tools
+from core import llm
+from langgraph_agents.conversation import GraphConversation
 from rag import Retriever
 
 
@@ -27,13 +27,13 @@ def say(text):
 
 
 def run(replies, *messages):
-    original = agent.ollama_chat
-    agent.ollama_chat = fake_model(replies)
+    original = llm.ollama_chat
+    llm.ollama_chat = fake_model(replies)
     try:
-        conv = graph.GraphConversation()
+        conv = GraphConversation()
         return [conv.process(m) for m in messages]
     finally:
-        agent.ollama_chat = original
+        llm.ollama_chat = original
 
 
 def test_coach_route():
@@ -94,9 +94,9 @@ def test_money_guard_strips_second_time():
 def _fake_crew(calls):
     """CrewAI 대신 받은 입력만 기록하는 가짜 리포트 모듈."""
     import types
-    mod = types.ModuleType("crew_report")
+    mod = types.ModuleType("crewai_report.crew")
     mod.run_report = lambda p, on_step=None: (calls.append(p) or "## 1. 이번 달 수입\n- 총 수입: 1,076,228원", ["[Crew Tool] 가짜"])
-    sys.modules["crew_report"] = mod
+    sys.modules["crewai_report.crew"] = mod
 
 
 def test_report_asks_missing_values():
@@ -133,7 +133,7 @@ def test_tool_permission():
 
 
 if __name__ == "__main__":
-    tools.retriever = Retriever(use_embedding=False)
+    tools.alba_tools.retriever = Retriever(use_embedding=False)
     n = 0
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

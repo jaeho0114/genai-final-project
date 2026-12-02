@@ -1,4 +1,4 @@
-"""LLM 없이 돌리는 테스트 — 도구 계산값, RAG 검색, 개인정보 가림, 에이전트 루프(가짜 모델).
+"""LLM 없이 돌리는 테스트 — 도구 계산값, 가드, RAG 검색, 개인정보 가림.
 
 실행: python tests/test_offline.py   (또는 pytest)
 """
@@ -7,8 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import agent
 import tools
+import tools.alba_tools
+from core import guards
 from rag import Retriever
 
 
@@ -50,10 +51,10 @@ def test_compare_filters():
 
 def test_value_guards():
     """사용자가 말하지 않은 시급·3.3% 공제로 계산하지 못하게 막는다."""
-    assert tools.check_user_values("calc_alba_pay", {"hourly_wage": 10320}, "한 달 알바비 얼마야?")
-    assert tools.check_user_values("calc_alba_pay", {"hourly_wage": 11000, "tax_33": True}, "시급 11000원에 주 18시간")
-    assert tools.check_user_values("calc_alba_pay", {"hourly_wage": 11000, "tax_33": True}, "시급 11000원, 3.3% 떼") is None
-    assert tools.check_user_values("calc_savings", {"monthly_amount": 100000}, "매달 10만원씩") is None
+    assert guards.check_user_values("calc_alba_pay", {"hourly_wage": 10320}, "한 달 알바비 얼마야?")
+    assert guards.check_user_values("calc_alba_pay", {"hourly_wage": 11000, "tax_33": True}, "시급 11000원에 주 18시간")
+    assert guards.check_user_values("calc_alba_pay", {"hourly_wage": 11000, "tax_33": True}, "시급 11000원, 3.3% 떼") is None
+    assert guards.check_user_values("calc_savings", {"monthly_amount": 100000}, "매달 10만원씩") is None
 
 
 def test_rag_keyword():
@@ -64,30 +65,12 @@ def test_rag_keyword():
 
 
 def test_mask_pii():
-    text, n = agent.mask_pii("내 계좌 110-123-456789 이고 번호는 010-1234-5678, 주민번호 990101-1234567")
+    text, n = guards.mask_pii("내 계좌 110-123-456789 이고 번호는 010-1234-5678, 주민번호 990101-1234567")
     assert n == 3 and "110-123" not in text and "1234567" not in text
 
 
-def test_agent_loop_with_fake_model(monkeypatch=None):
-    """가짜 모델: 1번째엔 calc_alba_pay 호출 요청, 2번째엔 최종 답. 루프가 도구를 실제로 실행하는지 확인."""
-    replies = iter([
-        {"role": "assistant", "content": "", "tool_calls": [
-            {"function": {"name": "calc_alba_pay", "arguments": {"hourly_wage": 10320, "hours_per_week": 20}}}]},
-        {"role": "assistant", "content": "한 달에 약 1,076,228원이에요."},
-    ])
-    original = agent.ollama_chat
-    agent.ollama_chat = lambda messages, tools=None: next(replies)
-    try:
-        answer, log, messages = agent.run_agent("시급 10320원 주 20시간 월급?")
-    finally:
-        agent.ollama_chat = original
-    assert log[0]["tool"] == "calc_alba_pay" and "247,680원" in log[0]["result"]
-    assert [m["role"] for m in messages[1:]] == ["user", "assistant", "tool", "assistant"]
-    assert "1,076,228" in answer
-
-
 if __name__ == "__main__":
-    tools.retriever = Retriever(use_embedding=False)
+    tools.alba_tools.retriever = Retriever(use_embedding=False)
     passed = 0
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
