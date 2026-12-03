@@ -36,7 +36,7 @@ def status_html(ok, text):
 
 # ③ CSS ─────────────────────────────────────────────────────────────
 CSS = r"""
-.gradio-container { max-width: 1180px !important; }
+.gradio-container { max-width: 1180px !important; margin: 0 auto !important; }   /* 가운데 정렬 */
 footer { opacity: 0.5; }
 
 /* 헤더 */
