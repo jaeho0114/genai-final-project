@@ -57,6 +57,13 @@ def test_value_guards():
     assert guards.check_user_values("calc_savings", {"monthly_amount": 100000}, "매달 10만원씩") is None
 
 
+def test_unknown_money_tolerance():
+    """암산한 금액(208,143원)이 상관없는 기본급(206,400원)과 비슷하다고 통과되면 안 된다. 반올림(약 104만원)은 통과."""
+    evidence = "기본급 206,400원 ... 실수령 약 1,040,713원"
+    assert guards.unknown_money("저축(20%): 약 208,143원", evidence) == [208143]
+    assert guards.unknown_money("한 달 약 104만원이에요", evidence) == []
+
+
 def test_rag_keyword():
     r = Retriever(use_embedding=False)
     top = r.search("주휴수당 받으려면 몇 시간 일해야 해?")[0][1]

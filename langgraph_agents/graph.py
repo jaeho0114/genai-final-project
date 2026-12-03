@@ -120,8 +120,9 @@ def agent_step(state: State):
     bad = guards.unknown_money(content, evidence)
     if bad and not state.get("money_checked"):
         listed = ", ".join(f"{v:,}원" for v in bad[:5])
-        fix = (f"답에 도구 결과에 없는 금액이 있습니다: {listed}. 이 금액은 도구로 계산하거나, 계산할 수 없으면 빼고 "
-               f"다시 답하세요. 사과하거나 '수정하겠다'는 말 없이 고친 답만 쓰세요.")
+        fix = (f"답에 도구 결과에 없는 금액이 있습니다: {listed}. 사용자가 묻지 않은 내용이면 그 부분을 통째로 빼고, "
+               f"필요한 금액이면 알맞은 도구(예: 예산은 plan_budget)를 호출해 계산하세요. "
+               f"사과하거나 '수정하겠다'는 말 없이 고친 답만 쓰세요.")
         return {**update, "messages": messages + [{"role": "user", "content": fix}], "money_checked": True, "calls": RETRY,
                 "log": state["log"] + [f"[가드] 근거 없는 금액 발견({listed}) → 다시 시킴"]}
 

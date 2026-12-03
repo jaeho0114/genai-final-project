@@ -70,7 +70,8 @@ def check_user_values(name, args, user_text, tool_text=""):
 
 # ── 4. 근거 없는 금액 찾기 (답변 후) ───────────────────────────────
 def unknown_money(answer, known_text):
-    """답변의 금액 중 근거(사용자 말·도구 결과)에 없는 것. 반올림('약 122만원')을 감안해 1% 차이까지는 같은 값으로 본다."""
+    """답변의 금액 중 근거(사용자 말·도구 결과)에 없는 것. 반올림('약 122만원')을 감안해 0.5% 차이까지는 같은 값으로 본다.
+    (1% 였을 때: 모델이 암산한 208,143원이 상관없는 기본급 206,400원과 '비슷하다'며 통과된 적이 있다)"""
     known = set(money_in(known_text)) | amounts_in(known_text) | {config.MIN_WAGE}
     return [v for v in money_in(answer)
-            if v >= 1000 and not any(abs(v - k) <= max(k * 0.01, 1) for k in known)]
+            if v >= 1000 and not any(abs(v - k) <= max(k * 0.005, 1) for k in known)]
