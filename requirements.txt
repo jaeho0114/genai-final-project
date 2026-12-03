@@ -11,3 +11,5 @@ mcp>=1.10,<2
 crewai>=1.0
 # 최신 pyarrow 26.0.1 은 스마트 앱 컨트롤이 DLL 을 차단해서(→ Gradio 까지 안 열림) 한 단계 낮은 버전으로 고정
 pyarrow==26.0.0
+# 최신 xxhash 4.1.0 은 스마트 앱 컨트롤이 DLL 을 차단해서(→ 앱이 아예 안 켜짐) 3.x 로 고정. langgraph·langsmith 가 씀
+xxhash==3.6.0

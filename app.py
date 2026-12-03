@@ -38,7 +38,7 @@ def server_status():
         tags = requests.get(f"{config.OLLAMA_URL}/api/tags", timeout=3).json()
         names = [m["name"] for m in tags.get("models", [])]
         ok = any(n.startswith(config.CHAT_MODEL) for n in names)
-        text = f"OLLAMA ONLINE · MODEL {config.CHAT_MODEL} · TOOLS VIA {config.TOOL_BACKEND.upper()}" if ok else f"모델 {config.CHAT_MODEL} 없음 (ollama pull 필요)"
+        text = f"연결됨 · 모델 {config.CHAT_MODEL} · 도구 실행 {config.TOOL_BACKEND.upper()}" if ok else f"모델 {config.CHAT_MODEL} 없음 (ollama pull 필요)"
         return ui_theme.status_html(ok, text)
     except Exception:
         return ui_theme.status_html(False, f"Ollama 서버({config.OLLAMA_URL})에 연결할 수 없습니다. ollama serve 를 먼저 실행하세요.")
@@ -87,27 +87,27 @@ def ui_clear(conv):
     return [], "", gr.update(visible=False)
 
 
-with gr.Blocks(title="ALBA·MONEY — 알바머니 도우미") as demo:     # 디자인은 ui_theme.py (launch 에서 적용)
+with gr.Blocks(title="알바머니 도우미") as demo:                # 디자인은 ui/theme.py (launch 에서 적용)
     gr.HTML(ui_theme.HEADER_HTML)
     status = gr.HTML(server_status())
     conv_state = gr.State(GraphConversation())                  # 접속한 사람마다 복사본
     with gr.Row(equal_height=False):
-        with gr.Column(scale=3, elem_classes="hud-panel"):
-            gr.HTML('<div class="hud-panel-title">◆ COMM CHANNEL · 상담</div>')
+        with gr.Column(scale=3):
+            gr.HTML('<div class="panel-title">💬 상담</div>')
             chatbot = gr.Chatbot(label="상담", height=470, elem_id="chat", show_label=False,
-                                 placeholder="<div style='text-align:center;opacity:.7'>⟡ 알바비나 적금에 대해 물어보세요 ⟡</div>")
+                                 placeholder="<div style='text-align:center;opacity:.6'>알바비나 적금에 대해 물어보세요</div>")
             msg = gr.Textbox(label="질문", show_label=False, elem_id="prompt",
-                             placeholder="▸ 예) 시급 10320원에 주 20시간 일하면 한 달에 얼마야?")
-            confirm_btn = gr.Button("✅ CONFIRM · 이 조건으로 진행", visible=False, elem_id="confirm-btn")
+                             placeholder="예) 시급 10320원에 주 20시간 일하면 한 달에 얼마야?")
+            confirm_btn = gr.Button("✅ 이 조건으로 진행", visible=False, variant="primary", elem_id="confirm-btn")
             with gr.Row():
-                send = gr.Button("TRANSMIT ▸ 보내기", variant="primary", elem_id="send-btn")
-                clear = gr.Button("RESET · 초기화", elem_id="clear-btn")
+                send = gr.Button("보내기", variant="primary", elem_id="send-btn")
+                clear = gr.Button("초기화", elem_id="clear-btn")
             with gr.Group(elem_id="examples"):
                 gr.Examples(EXAMPLES, inputs=msg, label="시연용 예시 (위 5개 정상 · 아래 4개 예외)")
-        with gr.Column(scale=2, elem_classes="hud-panel"):
-            gr.HTML('<div class="hud-panel-title pink">◆ SYSTEM LOG · 도구 실행 기록</div>')
+        with gr.Column(scale=2):
+            gr.HTML('<div class="panel-title">🧾 도구 실행 기록</div>')
             log_box = gr.Textbox(label="실행 로그", show_label=False, lines=28, elem_id="syslog",
-                                 placeholder="> awaiting input_\n> Function Call / Parameters / Output 가 여기 표시됩니다")
+                                 placeholder="질문하면 라우터 · 도구 호출(Function Call / Parameters / Output)이 여기 표시됩니다")
 
     outputs = [msg, chatbot, log_box, confirm_btn]
     msg.submit(ui_send, [msg, chatbot, conv_state], outputs)
@@ -148,5 +148,5 @@ if __name__ == "__main__":
         print("=" * 60)
         print()
     demo.launch(server_name="0.0.0.0", share=share, auth=auth,
-                theme=ui_theme.THEME, css=ui_theme.CSS, js=ui_theme.FORCE_DARK_JS, head=ui_theme.HEAD,
+                theme=ui_theme.THEME, css=ui_theme.CSS, js=ui_theme.FORCE_LIGHT_JS, head=ui_theme.HEAD,
                 inbrowser="--open" in sys.argv)                # --open: 브라우저 자동으로 열기
