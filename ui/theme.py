@@ -11,6 +11,23 @@ THEME = gr.themes.Soft(
     radius_size="md",
     font=[gr.themes.GoogleFont("Noto Sans KR"), "sans-serif"],
     font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "monospace"],
+).set(
+    # 바탕은 진한 회색, 대화창·입력창·로그는 흰 카드 + 테두리 → 경계가 잘 보이게
+    body_background_fill="#dfe5ec",
+    block_background_fill="#ffffff",
+    block_border_width="1px",
+    block_border_color="#b8c4d2",
+    block_shadow="0 1px 3px rgba(15, 23, 42, 0.10)",
+    input_background_fill="#ffffff",
+    input_border_color="#b8c4d2",
+    input_border_color_focus="#059669",
+    # 버튼: 진한 초록 / 흰 바탕 + 테두리
+    button_primary_background_fill="#059669",
+    button_primary_background_fill_hover="#047857",
+    button_primary_text_color="#ffffff",
+    button_secondary_background_fill="#ffffff",
+    button_secondary_background_fill_hover="#f1f5f9",
+    button_secondary_border_color="#b8c4d2",
 )
 
 HEAD = ""
@@ -55,7 +72,15 @@ footer { opacity: 0.5; }
 /* 패널 제목 */
 .panel-title { font-size: 14px; font-weight: 600; color: #334155; padding: 2px 2px 6px; }
 
-/* 실행 로그 — 고정폭 글꼴로 읽기 쉽게 */
+/* 제목·상태줄 같은 글자 칸은 카드 없이 바탕에 바로 */
+.html-container, .prose { background: transparent !important; }
+div:has(> .html-container) { background: transparent !important; border: none !important; box-shadow: none !important; }
+
+/* 대화 말풍선 — 내 질문은 연한 초록, 답은 흰색 + 테두리 */
+#chat .message.user { background: #d1fae5 !important; border: 1px solid #6ee7b7 !important; }
+#chat .message.bot { background: #ffffff !important; border: 1px solid #cbd5e1 !important; }
+
+/* 실행 로그 — 고정폭 글꼴, 옅은 회색 종이 */
 #syslog textarea { font-family: 'JetBrains Mono', monospace !important; font-size: 12.5px !important;
   line-height: 1.55 !important; background: #f8fafc !important; }
 
