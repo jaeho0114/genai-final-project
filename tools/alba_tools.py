@@ -10,6 +10,7 @@
   plan_budget               계산: 50/30/20 예산 나누기
 """
 import json
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -134,6 +135,34 @@ def _short(text, n=90):
     return text if len(text) <= n else text[:n] + "…"
 
 
+# 알바하는 대학생이 '적금만 넣어서는' 채우기 어려운 우대조건 (쉬운 것: 적금 자동이체, 마케팅 동의, 매달 납입, 목표 달성)
+HARD_CONDITIONS = {
+    "급여·소득 이체": r"급여|소득이체|연금",
+    "카드 실적": r"카드",
+    "공과금·관리비 자동이체": r"공과금|관리비|통신비|지로",
+    "그 은행 첫 거래 고객만": r"신규고객|첫거래|첫 거래|최초거래|미보유|퍼스트 고객",
+    "다른 상품 함께 가입": r"동시 ?가입|동일자가입|동시 보유|청약|펀드|정기예금",
+    "큰 잔액·VIP": r"평잔|평균잔액|VIP|500만원이상",
+    "특정 자격·활동": r"근로자|졸업자|기부|관광지|에너지|단체가입|나라사랑",
+    "쿠폰·코드·이벤트": r"쿠폰|코드|랜덤|추천인|이벤트",
+    "주거래 실적": r"주거래",
+}
+
+
+EASY_CONDITIONS = r"자동이체|마케팅|매월|목표|만기 ?해지|오픈뱅킹|비대면|퀴즈|서약|통장미발급|입금"
+
+
+def hard_conditions(p, base, top):
+    """우대조건 문장에서 까다로운 조건 이름 목록. 우대폭이 1%p 미만이면 못 채워도 차이가 작으니 빈 목록.
+    '우대이율 최대 2%' 처럼 조건을 안 밝힌 상품은 쉬운지 알 수 없으므로 따로 표시한다."""
+    if top - base < 1.0:
+        return []
+    tags = [name for name, pattern in HARD_CONDITIONS.items() if re.search(pattern, p["우대조건"])]
+    if not tags and not re.search(EASY_CONDITIONS, p["우대조건"]):
+        tags = ["세부 조건이 공시에 없음(은행 확인)"]
+    return tags
+
+
 def _exclude_reason(p, monthly, months, age):
     """가입할 수 없는 이유 (없으면 None). 한도·나이를 문장에서 못 읽은 상품은 제외하지 않고 '은행 확인'으로 둔다."""
     rate = p["금리"].get(str(months))
@@ -180,11 +209,26 @@ def compare_savings_products(monthly_amount: int, months: int, age: Optional[int
         return head + "\n가입 가능한 상품이 없습니다. 기간이나 월 납입액을 바꿔 보라고 안내하세요.\n" + out_note
     rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
     lines = [head, f"[가입 가능 {len(rows)}개 중 최고금리 만기 금액 상위 5개]"]
+    hard = []
     for i, (max_total, base_total, p, base, top) in enumerate(rows[:5], 1):
         limit = f"월 {_won(p['월최대'])}까지" if p["월최대"] else "월 한도 은행 확인"
+        tags = hard_conditions(p, base, top)
+        if tags:
+            hard.append(f"- {i}번 {p['은행']} {p['상품명']}: {'·'.join(tags)} → 우대를 못 받으면 기본 {base}%, "
+                        f"만기 약 {_won(base_total)}")
         lines.append(f"{i}. {p['은행']} {p['상품명']} ({p['종류']}, {p['이자']}) | "
                      f"기본 {base}% → 만기 약 {_won(base_total)} | 최고 {top}% → 만기 약 {_won(max_total)} | "
-                     f"{limit} | 가입대상: {_short(p['가입대상'], 40)} | 우대: {_short(p['우대조건'])}")
+                     f"{limit} | 가입대상: {_short(p['가입대상'], 40)} | 우대: {_short(p['우대조건'])}"
+                     + (" | ⚠ 우대조건 까다로움" if tags else ""))
+    if hard:
+        lines.append("[⚠ 우대조건이 까다로운 상품 — 따로 알려 줄 것]")
+        lines += hard
+        easy = [r for r in rows if not hard_conditions(r[2], r[3], r[4])][:3]
+        if easy:
+            lines.append("[✅ 우대를 못 받아도 손해가 작은 상품 상위 3개 (조건이 쉽거나, 우대폭이 1%p 미만)]")
+            lines += [f"- {p['은행']} {p['상품명']} | 기본 {base}% → 만기 약 {_won(bt)} | 최고 {top}% → 만기 약 {_won(mt)}"
+                      f" | 우대폭 {round(top - base, 2)}%p"
+                      f" | 우대: {_short(p['우대조건'], 60)}" for mt, bt, p, base, top in easy]
     if out_note:
         lines.append(out_note)
     lines.append("가입 전 은행 앱·홈페이지에서 최신 금리와 우대조건을 꼭 확인하라고 안내하세요.")

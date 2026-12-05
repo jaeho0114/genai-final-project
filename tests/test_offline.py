@@ -64,10 +64,20 @@ def test_compare_filters():
         assert "1. 테스트은행 청년적금" in out and "2. 테스트은행 보통적금" in out
         assert "기간 없음 1개" in out and "월 한도 밖 1개" in out and "매일·매주 넣는 방식 1개" in out
         assert "만기 약 1,232,994원" in out            # 10만원 × 12개월, 6% 단리, 이자소득세 15.4%
+        assert "[⚠ 우대조건이 까다로운 상품" in out and "1번 테스트은행 청년적금: 세부 조건이 공시에 없음" in out
         out = tools.compare_savings_products.invoke({"monthly_amount": 100000, "months": 12, "age": 40})
         assert "청년적금" not in out.split("제외")[0] and "나이 조건 1개" in out
     finally:
         tools.alba_tools.PRODUCTS = real
+
+
+def test_hard_conditions():
+    """우대조건이 까다로운 상품을 따로 표시 — 우대폭 1%p 이상일 때만"""
+    hc = tools.alba_tools.hard_conditions
+    assert hc(_product("a", {}, 우대조건="급여이체 실적 1.0%p, 카드 사용 0.5%p"), 2.0, 3.5) == ["급여·소득 이체", "카드 실적"]
+    assert hc(_product("b", {}, 우대조건="급여이체 0.3%p"), 3.0, 3.3) == []                  # 못 채워도 차이 작음
+    assert hc(_product("c", {}, 우대조건="자동이체 1.0%p, 마케팅 동의 0.5%p"), 2.0, 3.5) == []  # 쉬운 조건
+    assert hc(_product("d", {}, 우대조건="우대이율 최대 2.0%"), 2.0, 4.0) == ["세부 조건이 공시에 없음(은행 확인)"]
 
 
 def test_fetch_parsers():
