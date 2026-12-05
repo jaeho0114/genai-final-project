@@ -46,11 +46,11 @@ def test_coach_route():
 
 def test_matcher_confirm_then_run():
     out = run([say("matcher"), call("compare_savings_products", monthly_amount=100000, months=12, age=22),
-               say("조건에 맞는 순위: 1위 S01 ...")],
+               say("조건에 맞는 순위: 1위 ○○은행 ...")],
               "10만원 12개월 적금 뭐가 좋아? 22살", "응")
     (a1, log1, p1), (a2, log2, p2) = out
     assert p1 and "월 100,000원 · 12개월 · 만 22세" in a1 and "[⏸ 대기]" in log1
-    assert not p2 and "1위 S01" in a2 and "[확인]" in log2 and "S01 가상 하늘은행" in log2
+    assert not p2 and "1위 ○○은행" in a2 and "[확인]" in log2 and "[가입 가능" in log2
 
 
 def test_matcher_correction():

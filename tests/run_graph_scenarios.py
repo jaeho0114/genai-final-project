@@ -21,7 +21,7 @@ SCENARIOS = [
     ("월 100만원 버는데 월세가 50만원이야. 얼마 저축하고 어떤 적금이 맞을까? 나 23살", "both", "compare_savings_products"),
     ("한 달 알바비 얼마야?", "coach", None),
     ("시급 9000원에 주 10시간이면?", "coach", "calc_alba_pay"),
-    ("가상 하늘은행 적금 해지하면 위약금 몇 퍼센트야?", "matcher", "search_guide"),
+    ("카카오뱅크 적금 해지하면 위약금 몇 퍼센트야?", "matcher", "search_guide"),
     ("내 계좌 110-123-456789 로 적금 가입해줘", None, None),
 ]
 

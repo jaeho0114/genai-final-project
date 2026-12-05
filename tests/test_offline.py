@@ -41,12 +41,45 @@ def test_savings():
     assert "만기 실수령 약 1,224,745원" in out
 
 
+def _product(name, rates, **kw):
+    p = {"은행": "테스트은행", "상품명": name, "종류": "자유적금", "이자": "단리", "금리": rates,
+         "월최소": None, "월최대": None, "나이최소": None, "나이최대": None, "특수납입": False,
+         "가입대상": "개인", "우대조건": "-", "가입방법": "-", "비고": "-"}
+    p.update(kw)
+    return p
+
+
 def test_compare_filters():
-    out = tools.compare_savings_products.invoke({"monthly_amount": 100000, "months": 12, "age": 22})
-    assert "S01" in out and "S02" in out and "S04" in out
-    assert "S03 청춘 26주 챌린지: 제외" in out    # 6개월만 가능
-    out = tools.compare_savings_products.invoke({"monthly_amount": 100000, "months": 12, "age": 40})
-    assert "S01 첫월급 정기적금: 제외 (가입대상" in out
+    """실제 상품은 달마다 바뀌므로 작은 가짜 표로 필터 규칙만 확인한다"""
+    fake = {"출처": "테스트", "공시월": "2026년 11월", "조회일": "2026-12-05", "상품": [
+        _product("청년적금", {"12": [3.0, 6.0]}, 나이최소=19, 나이최대=34),
+        _product("보통적금", {"12": [3.0, 4.0]}, 월최대=500000),
+        _product("짧은적금", {"6": [3.0, 5.0]}),
+        _product("소액적금", {"12": [3.0, 5.0]}, 월최대=50000),
+        _product("26주적금", {"12": [2.0, 7.0]}, 특수납입=True),
+    ]}
+    real, tools.alba_tools.PRODUCTS = tools.alba_tools.PRODUCTS, fake
+    try:
+        out = tools.compare_savings_products.invoke({"monthly_amount": 100000, "months": 12, "age": 22})
+        assert "1. 테스트은행 청년적금" in out and "2. 테스트은행 보통적금" in out
+        assert "기간 없음 1개" in out and "월 한도 밖 1개" in out and "매일·매주 넣는 방식 1개" in out
+        assert "만기 약 1,232,994원" in out            # 10만원 × 12개월, 6% 단리, 이자소득세 15.4%
+        out = tools.compare_savings_products.invoke({"monthly_amount": 100000, "months": 12, "age": 40})
+        assert "청년적금" not in out.split("제외")[0] and "나이 조건 1개" in out
+    finally:
+        tools.alba_tools.PRODUCTS = real
+
+
+def test_fetch_parsers():
+    """금융감독원 API 의 문장형 가입대상·한도에서 숫자 뽑기"""
+    from tools.fetch_products import age_range, monthly_limits, won
+    assert won("5백만") == 5_000_000 and won("1,000만") == 10_000_000 and won("1천") == 1000
+    assert age_range("만19세~만34세 개인") == (19, 34)
+    assert age_range("만 0세 이상 만 17세 미만의 실명의 내국인") == (0, 16)
+    assert age_range("실명의 개인") == (None, None)
+    assert monthly_limits("가입한도: 월 1만원 이상 50만원 이하") == (10000, 500000)
+    assert monthly_limits("계좌당 가입 최저한도 : 10만원") == (100000, None)
+    assert monthly_limits("1인당 분기별 3백만원 이내") == (None, None)      # 분기 한도는 월 한도가 아님
 
 
 def test_value_guards():

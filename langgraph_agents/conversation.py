@@ -35,7 +35,7 @@ def confirm_question(info):
         return (f"📊 이 조건으로 **월간 재무 리포트**를 만들까요? (CrewAI 팀 3명이 작업 · 1~2분)\n\n"
                 f"**{describe_report_args(info['args'])}**\n\n"
                 f"맞으면 **확인** 버튼이나 '응', 다르면 바꿀 내용을 적어 주세요. (예: 월세 50만원)")
-    return (f"🏦 상품 매칭: 이 조건으로 가상 적금 상품을 비교할까요?\n\n"
+    return (f"🏦 상품 매칭: 이 조건으로 실제 은행 적금 상품(금융감독원 공시)을 비교할까요?\n\n"
             f"**{describe_args(info.get('args'))}**\n\n"
             f"맞으면 **확인** 버튼이나 '응', 다르면 바꿀 조건을 적어 주세요. (예: 월 5만원으로)")
 

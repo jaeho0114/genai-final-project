@@ -92,7 +92,7 @@ def run_report(p, on_step=None):
                     backstory="알바하는 대학생의 돈 관리를 돕는 분석가. 계산은 이미 끝났고 해석만 한다.", llm=llm,
                     allow_delegation=False, max_iter=1, verbose=False)
     researcher = Agent(role="🏦 상품 리서처", goal="적금 비교 결과를 조건에 맞는 순위로 설명한다",
-                       backstory="특정 상품을 권유하지 않고 조건과 숫자로만 비교한다. 모든 상품은 시연용 가상 상품이다.",
+                       backstory="특정 상품을 권유하지 않고 조건과 숫자로만 비교한다. 상품은 금융감독원 공시 자료의 실제 은행 적금이며, 최신 금리는 은행에서 확인하라고 안내한다.",
                        llm=llm, allow_delegation=False, max_iter=1, verbose=False)
     reviewer = Agent(role="🔍 검토자", goal="앞 두 글의 숫자를 계산 결과와 대조하고 최종 리포트로 묶는다",
                      backstory="계산 결과·문서에 없는 숫자와 말을 걸러내는 검토자.", llm=llm,
@@ -105,7 +105,7 @@ def run_report(p, on_step=None):
               expected_output="1~3절 마크다운", async_execution=True)     # 리서처와 동시에 작성
     t2 = Task(agent=researcher,
               description=(f"{rule}\n[계산 결과: 적금 비교 — 모두 {f['months']}개월 기준]\n{f['products']}\n"
-                           f"'## 4. 조건에 맞는 적금 순위 (가상 상품, {f['months']}개월 기준)' 절을 쓴다. "
+                           f"'## 4. 조건에 맞는 적금 순위 ({f['months']}개월 기준, 금융감독원 공시)' 절을 쓴다. "
                            "가입 가능한 상품을 최고금리 만기 금액 순으로 최대 3개, 각각 만기 금액과 우대조건을 채우기 쉬운지 한 줄."),
               expected_output="4절 마크다운", async_execution=True)
     # 검토자는 1~4절을 다시 쓰지 않는다 (전체를 다시 쓰느라 27초 걸렸음) → 대조 메모 + 5절만 쓰고, 조립은 코드가

@@ -19,7 +19,7 @@ from pydantic import Field
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # 어디서 켜도 프로젝트 폴더의 모듈을 찾게
 import tools as T  # noqa: E402
 
-mcp = FastMCP("alba-money-tools", log_level="WARNING", instructions="알바비·예산·적금 계산과 노동·금융 안내 문서 검색 도구. 은행 상품은 시연용 가상 데이터.")
+mcp = FastMCP("alba-money-tools", log_level="WARNING", instructions="알바비·예산·적금 계산과 노동·금융 안내 문서 검색 도구. 은행 적금은 금융감독원 공시 자료(products.json 스냅샷).")
 
 
 @mcp.tool(description=T.search_guide.description)
