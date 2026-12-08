@@ -7,7 +7,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 
 # 도구 호출(tool calling)을 지원하는 모델이어야 한다.
 #   alba-agent     — qwen3:14b 기반 전용 모델 (ollama/Modelfile). RTX 5070 Ti 16GB 기준 기본값
-#   qwen2.5:7b     — VRAM 8GB 이하 GPU 용 (학교 서버가 작으면 이걸로)
+#   qwen2.5:7b     — VRAM 8GB 이하 GPU 용 (GPU 가 작으면 이걸로)
 CHAT_MODEL = os.environ.get("CHAT_MODEL", "alba-agent")
 
 NUM_CTX = int(os.environ.get("NUM_CTX", "8192"))   # 모델이 한 번에 읽는 글 길이(토큰). 16GB 에서 14B + 8192 여유 있음
@@ -19,7 +19,7 @@ THINK = False if CHAT_MODEL.startswith(("qwen3", "alba-agent")) else None
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "bge-m3")
 
 # ── 계산 기준값 ───────────────────────────────────────────────────
-# 2026년 최저시급 (고용노동부 고시). 발표 전에 minimumwage.go.kr 에서 한 번 더 확인할 것.
+# 2026년 최저시급 (고용노동부 고시). 새해마다 minimumwage.go.kr 에서 한 번 더 확인할 것.
 MIN_WAGE = 10_320
 MIN_WAGE_YEAR = 2026
 

@@ -118,7 +118,7 @@ def run_report(p, on_step=None):
                            "② 이어서 '## 5. 주의할 점'을 [근거 문서] 내용만으로 3줄 이내로 쓴다."),
               expected_output="검토 메모 한 줄 이상 + 5절 마크다운")
 
-    def task_done(output):                                    # CrewAI 가 과제 하나를 끝낼 때마다 부른다
+    def task_done(output):                                    # CrewAI 가 작업(Task) 하나를 끝낼 때마다 부른다
         who = {"💼 재무 분석가": "💼 분석가", "🏦 상품 리서처": "🏦 리서처"}.get(getattr(output, "agent", ""), "🔍 검토자")
         step(f"✅ {who} 작성 완료")
 

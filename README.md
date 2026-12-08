@@ -4,7 +4,7 @@
 > **"이번 달 알바비, 맞게 들어왔나?"** 와 **"남는 돈은 어디에 모을까?"** 를 혼자서 확인할 수 있게 돕습니다.
 
 로컬 LLM(Ollama)이 질문을 읽고 **알맞은 도구를 골라 계산**하고, **안내 문서를 근거로** 답합니다.
-인터넷 API 없이 내 PC나 학교 GPU 서버에서 돌아갑니다.
+인터넷 API 없이 내 PC나 GPU 서버에서 돌아갑니다.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![Ollama](https://img.shields.io/badge/LLM-Ollama%20(qwen3%3A14b)-black)
@@ -69,7 +69,7 @@ flowchart LR
 |:-:|---|---|
 | 1 | **`setup.bat`** | 처음 한 번만. 가상환경·패키지 설치, 모델 받기(약 10GB), 전용 모델 `alba-agent` 생성, 테스트까지 |
 | 2 | **`run.bat`** | 실행. 브라우저에 `http://localhost:7860` 이 열립니다. 끄려면 검은 창을 닫으세요 |
-| ➕ | **`share.bat`** | 인터넷으로 공유 (휴대폰·팀원·교수님). 아래 참고 |
+| ➕ | **`share.bat`** | 인터넷으로 공유 (휴대폰·팀원). 아래 참고 |
 
 > 💡 **VRAM 8GB GPU라면** `run.bat` 실행 전에 `set CHAT_MODEL=qwen2.5:7b`
 
@@ -125,7 +125,7 @@ python app.py              # 비밀번호 + Gradio 공개 주소가 필요하면
 | `calc_savings` | 적금 만기 금액 (단리, 이자소득세 15.4%) |
 | `compare_savings_products` | 조건(월 납입액·기간·나이)에 맞는 **실제 은행 적금** 순위 (금융감독원 공시) |
 
-수업 3장 실습과 같은 `@tool` + docstring 방식. 모델은 docstring을 읽고 도구와 인자를 고릅니다.
+LangChain `@tool` + docstring 방식. 모델은 docstring을 읽고 도구와 인자를 고릅니다.
 
 ### 🔌 MCP — 표준 도구 서버
 > 📂 [`mcp_server/server.py`](mcp_server/server.py) · [`mcp_server/client.py`](mcp_server/client.py)
@@ -229,8 +229,6 @@ alba-money-agent/
 ├── ollama/Modelfile          전용 모델 alba-agent 설정
 └── setup.bat · run.bat · share.bat
 ```
-
-> 수업 자료 PDF·노트북은 저작권 때문에 저장소에 넣지 않았습니다.
 
 ---
 
